@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EaseCraft — CSS Easing Curve Editor</title>
+  <meta name="description" content="Drag bezier handles to craft custom CSS animation timing functions. Get the cubic-bezier() value instantly with a live animated preview.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://easecraft.builtbycrew.online/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="EaseCraft — CSS Easing Curve Editor">
+  <meta property="og:description" content="Drag bezier handles to craft custom CSS animation timing functions. Get the cubic-bezier() value instantly with a live animated preview.">
+  <meta property="og:url" content="https://easecraft.builtbycrew.online/">
+  <meta property="og:site_name" content="BuiltByCrew">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EaseCraft — CSS Easing Curve Editor">
+  <meta name="twitter:description" content="Drag bezier handles to craft custom CSS animation timing functions. Get the cubic-bezier() value instantly with a live animated preview.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0f'/%3E%3Cpath d='M4 28 Q10 4 22 14 Q28 20 28 4' stroke='%2300e5ff' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a24;
+      --border: #252535;
+      --accent: #00e5ff;
+      --accent2: #ff3d71;
+      --accent3: #a259ff;
+      --text: #e8e8f0;
+      --text-muted: #6b6b8a;
+      --grid: #1c1c28;
+      --handle1: #00e5ff;
+      --handle2: #ff3d71;
+      --curve: #a259ff;
+      --font-ui: 'Space Grotesk', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 18px 24px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      animation: slideDown 0.5s cubic-bezier(0.22,1,0.36,1) both;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .header-text h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .header-text p {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    .header-badge {
+      margin-left: auto;
+      font-size: 0.69rem;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 3px 8px;
+      border-radius: 2px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      grid-template-rows: auto 1fr;
+      gap: 0;
+    }
+
+    @media (max-width: 768px) {
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+      }
+    }
+
+    /* ── EDITOR AREA (left) ── */
+    .editor-area {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+    }
+
+    .editor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .editor-title {
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .coords-display {
+      display: flex;
+      gap: 16px;
+    }
+
+    .coord-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .coord-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .coord-dot.c1 { background: var(--handle1); box-shadow: 0 0 6px var(--handle1); }
+    .coord-dot.c2 { background: var(--handle2); box-shadow: 0 0 6px var(--handle2); }
+
+    /* ── SVG CANVAS ── */
+    .canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      min-height: 340px;
+    }
+
+    #bezier-svg {
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 1;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      animation: fadeIn 0.6s 0.2s both;
+      filter: drop-shadow(0 0 20px rgba(162, 89, 255, 0.12));
+    }
+
+    /* ── RIGHT PANEL ── */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      animation: slideLeft 0.5s 0.15s cubic-bezier(0.22,1,0.36,1) both;
+    }
+
+    /* ── OUTPUT SECTION ── */
+    .output-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-size: 0.69rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .output-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.2s;
+    }
+
+    .output-box:hover {
+      border-color: var(--accent3);
+    }
+
+    .output-value {
+      flex: 1;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      word-break: break-all;
+      transition: color 0.2s;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 4px;
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: transform 0.12s, box-shadow 0.2s, background 0.2s;
+      min-width: 60px;
+      min-height: 44px;
+      text-align: center;
+    }
+
+    .copy-btn:hover {
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.5);
+      background: #33ecff;
+    }
+
+    .copy-btn:active {
+      transform: scale(0.94);
+    }
+
+    .copy-btn.copied {
+      background: #00ff9d;
+      box-shadow: 0 0 14px rgba(0, 255, 157, 0.5);
+    }
+
+    /* ── LIVE PREVIEW ── */
+    .preview-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .preview-track {
+      height: 56px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .preview-ball {
+      position: absolute;
+      top: 50%;
+      left: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      transform: translateY(-50%);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
+      transition: none;
+    }
+
+    .preview-track-line {
+      position: absolute;
+      top: 50%;
+      left: 44px;
+      right: 44px;
+      height: 1px;
+      background: var(--border);
+      transform: translateY(-50%);
+    }
+
+    /* ── PRESETS ── */
+    .presets-section {
+      padding: 20px;
+      flex: 1;
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s, box-shadow 0.15s;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
+      min-height: 44px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent3);
+      background: var(--surface);
+      box-shadow: 0 0 8px rgba(162, 89, 255, 0.2);
+    }
+
+    .preset-btn:active {
+      transform: scale(0.96);
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent3);
+      background: rgba(162, 89, 255, 0.08);
+    }
+
+    .preset-name {
+      display: block;
+      color: var(--text);
+      margin-bottom: 2px;
+      font-weight: 700;
+    }
+
+    .preset-values {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.69rem;
+    }
+
+    /* ── NUMBER INPUTS ── */
+    .inputs-section {
+      padding: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-group label {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .input-group label.c1-label { color: var(--handle1); }
+    .input-group label.c2-label { color: var(--handle2); }
+
+    .input-group input[type="number"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 7px 8px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    .input-group input[type="number"]::-webkit-outer-spin-button,
+    .input-group input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+    }
+
+    .input-group input[type="number"]:focus {
+      border-color: var(--accent3);
+    }
+
+    /* ── MOBILE: stack bottom ── */
+    @media (max-width: 768px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .editor-area {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .canvas-wrap {
+        padding: 16px;
+        min-height: 280px;
+      }
+      .presets-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
+      font-family: var(--font-mono);
+    }
+
+    footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    footer a:hover { color: var(--accent); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideLeft {
+      from { opacity: 0; transform: translateX(16px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes copyPop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    .copy-pop { animation: copyPop 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* ── SVG ELEMENT STYLES ── */
+    .grid-line { stroke: var(--grid); stroke-width: 0.5; }
+    .axis-line { stroke: var(--border); stroke-width: 1; }
+    .bezier-curve { stroke: var(--curve); stroke-width: 2.5; fill: none;
+      stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(162,89,255,0.5)); }
+    .handle-line { stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.55; }
+    .handle-line.h1 { stroke: var(--handle1); }
+    .handle-line.h2 { stroke: var(--handle2); }
+    .anchor-point { fill: var(--surface); stroke-width: 1.5; }
+    .anchor-point.a1 { stroke: var(--handle1); }
+    .anchor-point.a2 { stroke: var(--handle2); }
+    .handle-point { cursor: grab; transition: r 0.15s; }
+    .handle-point:active { cursor: grabbing; }
+    .handle-point.h1 { fill: var(--handle1); }
+    .handle-point.h2 { fill: var(--handle2); }
+    .handle-point:hover { filter: brightness(1.3); }
+
+    /* Axis labels */
+    .axis-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      fill: var(--text-muted);
+    }
+
+    /* Progress overlay on curve */
+    .curve-progress { stroke: rgba(255,255,255,0.15); stroke-width: 6; fill: none;
+      stroke-linecap: round; }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg class="logo-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect width="36" height="36" rx="6" fill="#111118"/>
+    <path d="M6 30 C10 6 18 18 30 6" stroke="#a259ff" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <circle cx="6" cy="30" r="2.5" fill="#00e5ff"/>
+    <circle cx="30" cy="6" r="2.5" fill="#ff3d71"/>
+    <circle cx="10" cy="6" r="3" fill="none" stroke="#00e5ff" stroke-width="1.5"/>
+    <circle cx="18" cy="18" r="3" fill="none" stroke="#ff3d71" stroke-width="1.5"/>
+  </svg>
+  <div class="header-text">
+    <h1>EaseCraft</h1>
+    <p>CSS Easing Curve Editor</p>
+  </div>
+  <div class="header-badge">v1.0</div>
+</header>
+
+<main>
+  <!-- LEFT: SVG EDITOR -->
+  <div class="editor-area">
+    <div class="editor-header">
+      <span class="editor-title">Bezier Editor</span>
+      <div class="coords-display">
+        <div class="coord-item">
+          <div class="coord-dot c1"></div>
+          <span id="coord1-display" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--handle1)">P1: 0.25, 0.1</span>
+        </div>
+        <div class="coord-item">
+          <div class="coord-dot c2"></div>
+          <span id="coord2-display" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--handle2)">P2: 0.25, 1.0</span>
+        </div>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <svg id="bezier-svg" viewBox="0 0 300 300" role="img" aria-label="Bezier curve editor. Drag the colored handles to adjust the easing curve." tabindex="0">
+        <defs>
+          <clipPath id="curve-clip">
+            <rect x="30" y="20" width="250" height="260"/>
+          </clipPath>
+          <filter id="glow-curve">
+            <feGaussianBlur stdDeviation="2" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Grid lines -->
+        <g id="grid-group">
+          <!-- vertical grid -->
+          <line class="grid-line" x1="80"  y1="20" x2="80"  y2="280"/>
+          <line class="grid-line" x1="130" y1="20" x2="130" y2="280"/>
+          <line class="grid-line" x1="180" y1="20" x2="180" y2="280"/>
+          <line class="grid-line" x1="230" y1="20" x2="230" y2="280"/>
+          <!-- horizontal grid -->
+          <line class="grid-line" x1="30" y1="80"  x2="280" y2="80"/>
+          <line class="grid-line" x1="30" y1="130" x2="280" y2="130"/>
+          <line class="grid-line" x1="30" y1="180" x2="280" y2="180"/>
+          <line class="grid-line" x1="30" y1="230" x2="280" y2="230"/>
+        </g>
+
+        <!-- Axis lines -->
+        <line class="axis-line" x1="30" y1="280" x2="280" y2="280"/> <!-- x axis -->
+        <line class="axis-line" x1="30" y1="20"  x2="30"  y2="280"/> <!-- y axis -->
+
+        <!-- Axis labels -->
+        <text class="axis-label" x="30" y="298" text-anchor="middle">0</text>
+        <text class="axis-label" x="280" y="298" text-anchor="middle">1</text>
+        <text class="axis-label" x="14" y="283" text-anchor="end">0</text>
+        <text class="axis-label" x="14" y="24" text-anchor="end">1</text>
+        <text class="axis-label" x="14" y="10" text-anchor="end">↑</text>
+
+        <!-- Handle lines (dashed, from anchor to control) -->
+        <line id="handle-line-1" class="handle-line h1" x1="30" y1="280" x2="92" y2="267"/>
+        <line id="handle-line-2" class="handle-line h2" x1="280" y1="20" x2="218" y2="53"/>
+
+        <!-- The curve itself -->
+        <path id="bezier-path" class="bezier-curve" d="M30,280 C92,267 218,53 280,20" filter="url(#glow-curve)"/>
+
+        <!-- Animated progress dot on curve -->
+        <circle id="curve-progress-dot" r="5" fill="white" opacity="0.6" cx="30" cy="280"/>
+
+        <!-- Anchor points (fixed corners) -->
+        <circle class="anchor-point a1" cx="30" cy="280" r="4"/>
+        <circle class="anchor-point a2" cx="280" cy="20" r="4"/>
+
+        <!-- Draggable control points -->
+        <circle id="handle-1" class="handle-point h1" cx="92" cy="267" r="8"
+          role="slider" aria-label="Control point 1: drag to adjust" tabindex="0"/>
+        <circle id="handle-2" class="handle-point h2" cx="218" cy="53" r="8"
+          role="slider" aria-label="Control point 2: drag to adjust" tabindex="0"/>
+        <!-- Invisible hit-area overlays for touch accessibility (44×44px minimum) -->
+        <circle id="handle-1-hit" cx="92" cy="267" r="22" fill="transparent" style="cursor:grab"/>
+        <circle id="handle-2-hit" cx="218" cy="53" r="22" fill="transparent" style="cursor:grab"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+
+    <!-- CSS OUTPUT -->
+    <div class="output-section">
+      <div class="section-label">CSS Output</div>
+      <div class="output-box">
+        <span id="output-value" class="output-value">cubic-bezier(0.25, 0.1, 0.25, 1.0)</span>
+        <button id="copy-btn" class="copy-btn" aria-label="Copy cubic-bezier value to clipboard">COPY</button>
+      </div>
+    </div>
+
+    <!-- LIVE PREVIEW -->
+    <div class="preview-section">
+      <div class="section-label">Live Preview</div>
+      <div class="preview-track" aria-label="Animation preview track">
+        <div class="preview-track-line"></div>
+        <div id="preview-ball" class="preview-ball" role="img" aria-label="Preview ball animating with current easing"></div>
+      </div>
+    </div>
+
+    <!-- PRESETS -->
+    <div class="presets-section">
+      <div class="section-label">Presets</div>
+      <div class="presets-grid" role="group" aria-label="Easing presets">
+        <button class="preset-btn" data-preset="0.25,0.1,0.25,1" aria-label="Ease preset">
+          <span class="preset-name">ease</span>
+          <span class="preset-values">.25 .1 .25 1</span>
+        </button>
+        <button class="preset-btn" data-preset="0.42,0,1,1" aria-label="Ease-in preset">
+          <span class="preset-name">ease-in</span>
+          <span class="preset-values">.42 0 1 1</span>
+        </button>
+        <button class="preset-btn" data-preset="0,0,0.58,1" aria-label="Ease-out preset">
+          <span class="preset-name">ease-out</span>
+          <span class="preset-values">0 0 .58 1</span>
+        </button>
+        <button class="preset-btn" data-preset="0.42,0,0.58,1" aria-label="Ease-in-out preset">
+          <span class="preset-name">ease-in-out</span>
+          <span class="preset-values">.42 0 .58 1</span>
+        </button>
+        <button class="preset-btn" data-preset="0,0,1,1" aria-label="Linear preset">
+          <span class="preset-name">linear</span>
+          <span class="preset-values">0 0 1 1</span>
+        </button>
+        <button class="preset-btn" data-preset="0.68,-0.55,0.27,1.55" aria-label="Spring preset">
+          <span class="preset-name">spring</span>
+          <span class="preset-values">.68 -.55 .27 1.55</span>
+        </button>
+        <button class="preset-btn" data-preset="0.175,0.885,0.32,1.275" aria-label="Bounce-out preset">
+          <span class="preset-name">bounce-out</span>
+          <span class="preset-values">.18 .89 .32 1.28</span>
+        </button>
+        <button class="preset-btn" data-preset="0.6,-0.28,0.735,0.045" aria-label="Snap preset">
+          <span class="preset-name">snap-back</span>
+          <span class="preset-values">.6 -.28 .74 .05</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- NUMBER INPUTS -->
+    <div class="inputs-section">
+      <div class="section-label">Fine-tune values</div>
+      <div class="inputs-grid">
+        <div class="input-group">
+          <label class="c1-label" for="input-x1">X1</label>
+          <input type="number" id="input-x1" min="0" max="1" step="0.01" value="0.25" aria-label="X1 control point value">
+        </div>
+        <div class="input-group">
+          <label class="c1-label" for="input-y1">Y1</label>
+          <input type="number" id="input-y1" min="-2" max="3" step="0.01" value="0.1" aria-label="Y1 control point value">
+        </div>
+        <div class="input-group">
+          <label class="c2-label" for="input-x2">X2</label>
+          <input type="number" id="input-x2" min="0" max="1" step="0.01" value="0.25" aria-label="X2 control point value">
+        </div>
+        <div class="input-group">
+          <label class="c2-label" for="input-y2">Y2</label>
+          <input type="number" id="input-y2" min="-2" max="3" step="0.01" value="1.0" aria-label="Y2 control point value">
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>Built by <a href="https://builtbycrew.online/" target="_blank" rel="noopener">BuiltByCrew</a> — a new app every day</span>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/BuiltByCrew/easecraft" target="_blank" rel="noopener" aria-label="View source on GitHub">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+    </svg>
+  </a>
+  &nbsp;·&nbsp;
+  <a href="https://buymeacoffee.com/builtbycrew" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── CONSTANTS ── */
+  const SVG_PAD_L = 30, SVG_PAD_T = 20, SVG_W = 250, SVG_H = 260;
+  const SVG_TOTAL_W = 300, SVG_TOTAL_H = 300;
+
+  /* SVG logical coordinates:
+     x=30 → t=0, x=280 → t=1
+     y=280 → v=0, y=20 → v=1  (y is flipped) */
+  function toSvgX(t) { return SVG_PAD_L + t * SVG_W; }
+  function toSvgY(v) { return 280 - v * SVG_H; }
+  function fromSvgX(sx) { return (sx - SVG_PAD_L) / SVG_W; }
+  function fromSvgY(sy) { return (280 - sy) / SVG_H; }
+
+  /* ── STATE ── */
+  const state = (() => {
+    const saved = (() => {
+      try { return JSON.parse(localStorage.getItem('appfactory_easecraft_state') || 'null'); } catch { return null; }
+    })();
+    return saved || { x1: 0.25, y1: 0.1, x2: 0.25, y2: 1.0 };
+  })();
+
+  function saveState() {
+    try { localStorage.setItem('appfactory_easecraft_state', JSON.stringify(state)); } catch {}
+  }
+
+  /* ── DOM REFS ── */
+  const svg          = document.getElementById('bezier-svg');
+  const handle1      = document.getElementById('handle-1');
+  const handle2      = document.getElementById('handle-2');
+  const handle1HitEl = document.getElementById('handle-1-hit');
+  const handle2HitEl = document.getElementById('handle-2-hit');
+  const handleLine1  = document.getElementById('handle-line-1');
+  const handleLine2  = document.getElementById('handle-line-2');
+  const bezierPath   = document.getElementById('bezier-path');
+  const outputValue  = document.getElementById('output-value');
+  const coord1Disp   = document.getElementById('coord1-display');
+  const coord2Disp   = document.getElementById('coord2-display');
+  const copyBtn      = document.getElementById('copy-btn');
+  const previewBall  = document.getElementById('preview-ball');
+  const inputX1      = document.getElementById('input-x1');
+  const inputY1      = document.getElementById('input-y1');
+  const inputX2      = document.getElementById('input-x2');
+  const inputY2      = document.getElementById('input-y2');
+  const progressDot  = document.getElementById('curve-progress-dot');
+
+  /* ── RENDER ── */
+  function render() {
+    const sx1 = toSvgX(state.x1), sy1 = toSvgY(state.y1);
+    const sx2 = toSvgX(state.x2), sy2 = toSvgY(state.y2);
+
+    // Move handles
+    handle1.setAttribute('cx', sx1);
+    handle1.setAttribute('cy', sy1);
+    handle2.setAttribute('cx', sx2);
+    handle2.setAttribute('cy', sy2);
+    // Keep hit-area overlays in sync
+    handle1HitEl.setAttribute('cx', sx1);
+    handle1HitEl.setAttribute('cy', sy1);
+    handle2HitEl.setAttribute('cx', sx2);
+    handle2HitEl.setAttribute('cy', sy2);
+
+    // Update handle lines (from anchor to control)
+    handleLine1.setAttribute('x1', 30);   // anchor p0
+    handleLine1.setAttribute('y1', 280);
+    handleLine1.setAttribute('x2', sx1);
+    handleLine1.setAttribute('y2', sy1);
+
+    handleLine2.setAttribute('x1', 280);  // anchor p3
+    handleLine2.setAttribute('y1', 20);
+    handleLine2.setAttribute('x2', sx2);
+    handleLine2.setAttribute('y2', sy2);
+
+    // Draw cubic bezier path
+    bezierPath.setAttribute('d', `M30,280 C${sx1},${sy1} ${sx2},${sy2} 280,20`);
+
+    // Output text
+    const fmt = v => parseFloat(v.toFixed(3));
+    const val = `cubic-bezier(${fmt(state.x1)}, ${fmt(state.y1)}, ${fmt(state.x2)}, ${fmt(state.y2)})`;
+    outputValue.textContent = val;
+
+    // Coord display
+    coord1Disp.textContent = `P1: ${fmt(state.x1)}, ${fmt(state.y1)}`;
+    coord2Disp.textContent = `P2: ${fmt(state.x2)}, ${fmt(state.y2)}`;
+
+    // Sync inputs
+    inputX1.value = fmt(state.x1);
+    inputY1.value = fmt(state.y1);
+    inputX2.value = fmt(state.x2);
+    inputY2.value = fmt(state.y2);
+
+    saveState();
+  }
+
+  /* ── PREVIEW ANIMATION ── */
+  let previewRAF = null;
+  let previewStart = null;
+  const PREVIEW_DURATION = 1200;
+  const PREVIEW_PAUSE = 400;
+  let previewPhase = 'forward'; // 'forward' | 'pause-end' | 'backward' | 'pause-start'
+  let phaseStart = null;
+  const trackPad = 44; // px from edge
+
+  function getTrackWidth() {
+    const track = previewBall.parentElement;
+    return track.clientWidth - (trackPad * 2) - 28; // subtract ball width
+  }
+
+  // Cubic bezier interpolation: given t in [0,1], return y using x1,y1,x2,y2
+  // Uses Newton's method to find the t parameter given x progress
+  function cubicBezierAt(cx1, cy1, cx2, cy2, progress) {
+    // Find t such that bezierX(t) = progress, then return bezierY(t)
+    const ax = 3*cx1 - 3*cx2 + 1;
+    const bx = 3*cx2 - 6*cx1;
+    const cx = 3*cx1;
+    const ay = 3*cy1 - 3*cy2 + 1;
+    const by = 3*cy2 - 6*cy1;
+    const cy2c = 3*cy1;
+
+    function sampleX(t) { return ((ax*t + bx)*t + cx)*t; }
+    function sampleY(t) { return ((ay*t + by)*t + cy2c)*t; }
+    function sampleDX(t) { return (3*ax*t + 2*bx)*t + cx; }
+
+    // Newton-Raphson to find t
+    let t = progress;
+    for (let i = 0; i < 8; i++) {
+      const xErr = sampleX(t) - progress;
+      if (Math.abs(xErr) < 1e-6) break;
+      const dx = sampleDX(t);
+      if (Math.abs(dx) < 1e-10) break;
+      t -= xErr / dx;
+    }
+    t = Math.max(0, Math.min(1, t));
+    return sampleY(t);
+  }
+
+  function animatePreview(timestamp) {
+    if (!phaseStart) phaseStart = timestamp;
+    const elapsed = timestamp - phaseStart;
+
+    let ballX = 0;
+    let done = false;
+
+    if (previewPhase === 'forward') {
+      const p = Math.min(elapsed / PREVIEW_DURATION, 1);
+      const eased = cubicBezierAt(state.x1, state.y1, state.x2, state.y2, p);
+      const tw = getTrackWidth();
+      ballX = trackPad + Math.max(0, eased * tw);
+      // Progress dot on the SVG curve
+      const dotX = toSvgX(p);
+      const dotY = toSvgY(Math.min(Math.max(eased, -0.3), 1.3));
+      progressDot.setAttribute('cx', dotX);
+      progressDot.setAttribute('cy', dotY);
+      progressDot.setAttribute('opacity', '0.7');
+      if (p >= 1) { done = true; previewPhase = 'pause-end'; }
+    } else if (previewPhase === 'pause-end') {
+      ballX = trackPad + getTrackWidth();
+      progressDot.setAttribute('opacity', '0');
+      if (elapsed >= PREVIEW_PAUSE) { done = true; previewPhase = 'backward'; }
+    } else if (previewPhase === 'backward') {
+      const p = Math.min(elapsed / (PREVIEW_DURATION * 0.5), 1);
+      const tw = getTrackWidth();
+      ballX = trackPad + (1 - p) * tw;
+      if (p >= 1) { done = true; previewPhase = 'pause-start'; }
+    } else if (previewPhase === 'pause-start') {
+      ballX = trackPad;
+      if (elapsed >= PREVIEW_PAUSE) { done = true; previewPhase = 'forward'; }
+    }
+
+    previewBall.style.left = `${ballX}px`;
+
+    if (done) { phaseStart = timestamp; }
+    previewRAF = requestAnimationFrame(animatePreview);
+  }
+
+  function startPreview() {
+    if (previewRAF) cancelAnimationFrame(previewRAF);
+    phaseStart = null;
+    previewPhase = 'forward';
+    previewRAF = requestAnimationFrame(animatePreview);
+  }
+
+  /* ── DRAGGING ── */
+  let dragging = null; // 1 or 2
+  let svgRect = null;
+
+  function getSvgPoint(clientX, clientY) {
+    if (!svgRect) svgRect = svg.getBoundingClientRect();
+    const scaleX = SVG_TOTAL_W / svgRect.width;
+    const scaleY = SVG_TOTAL_H / svgRect.height;
+    return {
+      x: (clientX - svgRect.left) * scaleX,
+      y: (clientY - svgRect.top)  * scaleY,
+    };
+  }
+
+  function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+
+  function applyDrag(clientX, clientY) {
+    const pt = getSvgPoint(clientX, clientY);
+    const bx = clamp(fromSvgX(pt.x), 0, 1);
+    const by = clamp(fromSvgY(pt.y), -2, 3);
+
+    if (dragging === 1) {
+      state.x1 = bx; state.y1 = by;
+    } else if (dragging === 2) {
+      state.x2 = bx; state.y2 = by;
+    }
+    render();
+    // Restart preview from current phase without resetting
+    if (previewPhase === 'forward') { /* let it continue */ }
+  }
+
+  function startDrag(handle, e) {
+    e.preventDefault();
+    svgRect = svg.getBoundingClientRect();
+    dragging = handle;
+    svg.style.cursor = 'grabbing';
+  }
+
+  handle1.addEventListener('mousedown',  e => startDrag(1, e));
+  handle2.addEventListener('mousedown',  e => startDrag(2, e));
+  handle1.addEventListener('touchstart', e => startDrag(1, e), { passive: false });
+  handle2.addEventListener('touchstart', e => startDrag(2, e), { passive: false });
+
+  // Hit-area overlays — delegate to respective handle drag handlers
+  const handle1Hit = document.getElementById('handle-1-hit');
+  const handle2Hit = document.getElementById('handle-2-hit');
+  handle1Hit.addEventListener('mousedown',  e => startDrag(1, e));
+  handle2Hit.addEventListener('mousedown',  e => startDrag(2, e));
+  handle1Hit.addEventListener('touchstart', e => startDrag(1, e), { passive: false });
+  handle2Hit.addEventListener('touchstart', e => startDrag(2, e), { passive: false });
+
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    applyDrag(e.clientX, e.clientY);
+  });
+
+  document.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    e.preventDefault();
+    applyDrag(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+
+  document.addEventListener('mouseup', () => {
+    dragging = null;
+    svg.style.cursor = 'crosshair';
+    svgRect = null;
+  });
+
+  document.addEventListener('touchend', () => {
+    dragging = null;
+    svgRect = null;
+  });
+
+  // Keyboard navigation for handles
+  function handleKeydown(e, which) {
+    const step = e.shiftKey ? 0.1 : 0.01;
+    let changed = false;
+    if (e.key === 'ArrowLeft')  { if (which === 1) state.x1 = clamp(state.x1 - step, 0, 1); else state.x2 = clamp(state.x2 - step, 0, 1); changed = true; }
+    if (e.key === 'ArrowRight') { if (which === 1) state.x1 = clamp(state.x1 + step, 0, 1); else state.x2 = clamp(state.x2 + step, 0, 1); changed = true; }
+    if (e.key === 'ArrowUp')    { if (which === 1) state.y1 = clamp(state.y1 + step, -2, 3); else state.y2 = clamp(state.y2 + step, -2, 3); changed = true; }
+    if (e.key === 'ArrowDown')  { if (which === 1) state.y1 = clamp(state.y1 - step, -2, 3); else state.y2 = clamp(state.y2 - step, -2, 3); changed = true; }
+    if (changed) { e.preventDefault(); render(); }
+  }
+
+  handle1.addEventListener('keydown', e => handleKeydown(e, 1));
+  handle2.addEventListener('keydown', e => handleKeydown(e, 2));
+
+  /* ── COPY ── */
+  copyBtn.addEventListener('click', async () => {
+    const text = outputValue.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Fallback
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    copyBtn.textContent = 'COPIED!';
+    copyBtn.classList.add('copied', 'copy-pop');
+    setTimeout(() => {
+      copyBtn.textContent = 'COPY';
+      copyBtn.classList.remove('copied', 'copy-pop');
+    }, 1600);
+  });
+
+  /* ── PRESETS ── */
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [x1, y1, x2, y2] = btn.dataset.preset.split(',').map(Number);
+      state.x1 = x1; state.y1 = y1; state.x2 = x2; state.y2 = y2;
+      render();
+      // Highlight
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      // Restart preview
+      if (previewPhase !== 'forward') { phaseStart = null; previewPhase = 'forward'; }
+    });
+  });
+
+  /* ── NUMBER INPUTS ── */
+  function onInputChange() {
+    const x1 = parseFloat(inputX1.value);
+    const y1 = parseFloat(inputY1.value);
+    const x2 = parseFloat(inputX2.value);
+    const y2 = parseFloat(inputY2.value);
+    if ([x1, y1, x2, y2].some(isNaN)) return;
+    state.x1 = clamp(x1, 0, 1);
+    state.y1 = clamp(y1, -2, 3);
+    state.x2 = clamp(x2, 0, 1);
+    state.y2 = clamp(y2, -2, 3);
+    render();
+  }
+
+  [inputX1, inputY1, inputX2, inputY2].forEach(inp => {
+    inp.addEventListener('input', onInputChange);
+    inp.addEventListener('change', onInputChange);
+  });
+
+  /* ── RESIZE: invalidate rect cache ── */
+  window.addEventListener('resize', () => { svgRect = null; });
+
+  /* ── INIT ── */
+  render();
+  startPreview();
+
+})();
+</script>
+</body>
+</html>
